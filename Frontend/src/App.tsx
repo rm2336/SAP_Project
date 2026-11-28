@@ -1,4 +1,5 @@
 // https://reactrouter.com/start/declarative/installation
+// https://react.dev/reference/react-dom/components/form
 
 import { useState } from 'react'
 import { Routes, Route } from 'react-router'
@@ -9,11 +10,82 @@ import Navbar from './navbar.tsx'
 import './App.css'
 
 function Register() {
+    const [formData, setFormData] = useState({
+        username: '',
+        password: '',
+        email: '',
+        role: 'user'
+    });
+
+    const handleInput = (e) => {
+        setFormData({
+            ...formData,
+            [e.target.name]: e.target.value,
+        });
+    }
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+
+        try {
+            const response = await fetch('http://127.0.0.1:8000/accounts', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'    ,
+                },
+                body: JSON.stringify(formData),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message);
+            }
+        } catch (error) {
+            console.log(error.message);
+        }
+    }
+
     return (
         <div>
             <h1>Create new account</h1>
+             <form onSubmit={handleSubmit}>
+                <input
+                    type="text"
+                    name="username"
+                    placeholder="Username"
+                    value={formData.username}
+                    onChange={handleInput}
+                    required
+                />
+                <input
+                    type="text"
+                    name="password"
+                    placeholder="Password"
+                    value={formData.password}
+                    onChange={handleInput}
+                    required
+                />
+                <input
+                    type="text"
+                    name="email"
+                    placeholder="E-Mail Address"
+                    value={formData.email}
+                    onChange={handleInput}
+                    required
+                />
+                <input
+                    type="text"
+                    name="role"
+                    placeholder="Role"
+                    value={formData.role}
+                    onChange={handleInput}
+                    required
+                />
+                <button type="submit">Register</button>
+             </form>
         </div>
-    )
+    );
 }
 
 function Home() {

@@ -2,9 +2,11 @@
 #https://sqlmodel.tiangolo.com/tutorial/create-db-and-table/
 #https://sqlmodel.tiangolo.com/tutorial/connect/create-connected-tables/#create-the-team-table
 #https://sqlmodel.tiangolo.com/advanced/datetime/
-from fastapi import FastAPI
-from sqlmodel import Field, SQLModel, create_engine
+from fastapi import FastAPI, Depends
+from fastapi.middleware.cors import CORSMiddleware
+from sqlmodel import Field, SQLModel, create_engine, Session
 from datetime import datetime, UTC
+
 
 class Account(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
@@ -33,9 +35,30 @@ engine = create_engine(sqlite_url, echo=True)
 
 SQLModel.metadata.create_all(engine)
 
+# initiates a database session
+def get_session():
+    with Session(engine) as session:
+        yield session
+
 app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"]
+)
 
 @app.get("/")
 async def root():
     return {"message": "This is a minimal example."}
+
+@app.post("/accounts")
+async def register_account(data: Account, session: Session = Depends(get_session)):
+    session.add(data)
+    session.commit()
+    session.refresh(data)
+    return {"message": "Registration successful."}
+
 
