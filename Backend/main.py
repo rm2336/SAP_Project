@@ -2,9 +2,10 @@
 #https://sqlmodel.tiangolo.com/tutorial/create-db-and-table/
 #https://sqlmodel.tiangolo.com/tutorial/connect/create-connected-tables/#create-the-team-table
 #https://sqlmodel.tiangolo.com/advanced/datetime/
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, HTTPException, Form
 from fastapi.middleware.cors import CORSMiddleware
-from sqlmodel import Field, SQLModel, create_engine, Session
+from sqlalchemy import text
+from sqlmodel import Field, SQLModel, create_engine, Session, select
 from datetime import datetime, UTC
 
 
@@ -27,6 +28,10 @@ class Blog(SQLModel, table=True):
     account_id: int | None = Field(default=None, foreign_key="account.id")
     title: str
     category: str
+
+class Login(SQLModel, table=False):
+    username: str
+    password: str
 
 sqlite_file_name = "database.db"
 sqlite_url = f"sqlite:///{sqlite_file_name}"
@@ -54,11 +59,26 @@ app.add_middleware(
 async def root():
     return {"message": "This is a minimal example."}
 
+@app.get("/accounts/{account_id}")
+async def get_account(account_id: int, session: Session = Depends(get_session)):
+    print(f"Received account id={account_id}")
+    statement = select(Account).where(Account.id == account_id)
+    account = session.exec(statement).first()
+    print(f"Result={account}")
+    return {"username": account.username, "email": account.email, "password": account.password, "role": account.role}
+    if account is None:
+        raise HTTPException(status_code="404", detail="Account not found.")
+
 @app.post("/accounts")
 async def register_account(data: Account, session: Session = Depends(get_session)):
     session.add(data)
     session.commit()
     session.refresh(data)
     return {"message": "Registration successful."}
+@app.post("/accounts-vulnerable")
+async def sql_injection(username: str = Form(...), password: str = Form(...), session: Session = Depends(get_session)):
+    query = text(f'SELECT * FROM account WHERE username = "{username}" AND password = "{password}"')
+    rows = session.exec(query).fetchall()
+    return [dict(row._mapping) for row in rows]
 
 
