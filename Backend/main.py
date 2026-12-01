@@ -25,6 +25,11 @@ class Blog(SQLModel, table=True):
     category: str
     contents: str
 
+class BlogUpdate(SQLModel):
+    title: str
+    category: str
+    contents: str
+
 class Login(SQLModel, table=False):
     username: str
     password: str
@@ -140,6 +145,18 @@ async def get_account(account_id: int, session: Session = Depends(get_session)):
     return {"id": account.id, "username": account.username, "email": account.email, "password": account.password, "suspended": account.suspended}
     if account is None:
         raise HTTPException(status_code=404, detail="Account not found.")
+
+@app.put("/blogs/{blog_id}")
+async def update_blog(blog_id: int, data: BlogUpdate):
+    for index, blog in enumerate(blogs):
+        if blog["id"] == blog_id:
+            blog["title"] = data.title
+            blog["category"] = data.category
+            blog["contents"] = data.contents
+    return {"id": blog_id, "title": data.title, "category": data.category, "contents": data.contents}
+    if blog is None:
+        raise HTTPException(status_code=404, detail="Blog not found.")
+
 
 @app.delete("/blogs/{blog_id}", status_code=204)
 async def delete_blog(blog_id: int):

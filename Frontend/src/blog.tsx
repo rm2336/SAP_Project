@@ -74,6 +74,37 @@ const Blog = () => {
         console.log("Applying filter " + filter)
     }
 
+    async function updateBlog(blogId, blogTitle, blogCategory, blogContents) {
+        try {
+            const response = await fetch(`http://127.0.0.1:8000/blogs/${blogId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    title: blogTitle,
+                    category: blogCategory,
+                    contents: blogContents
+                })
+            });
+
+            const data = await response.json()
+
+            if (!response.ok) {
+                throw new Error(json.message)
+           }
+            setBlogs((prevBlogs) =>
+            prevBlogs.map((blog) =>
+              blog.id === blogId
+                  ? { ...blog, title: blogTitle, category: blogCategory, contents: blogContents }
+                  : blog
+              )
+            )
+           } catch (error) {
+               console.log(error.message)
+        }
+    }
+
     async function deleteBlog(blogId) {
         try {
             const response = await fetch(`http://127.0.0.1:8000/blogs/${blogId}`, {
@@ -110,7 +141,7 @@ const Blog = () => {
                     }}
                   />{' '}
                   <button onClick={() => deleteBlog(blog.id)}>Delete</button>{' '}
-                  <button>Edit</button>
+                  <button onClick={() => updateBlog(blog.id, formData.title, formData.category, formData.contents)}>Edit</button>
                  </li>
                 ))}
             </ul>
