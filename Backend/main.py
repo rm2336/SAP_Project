@@ -17,18 +17,12 @@ class Account(SQLModel, table=True):
     email: str
     role: str
 
-class Post(SQLModel, table=True):
-    id: int | None = Field(default=None, primary_key=True)
-    title: str
-    contents: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
-    blog_id: int | None = Field(default=None, foreign_key="blog.id")
-
 class Blog(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     account_id: int | None = Field(default=None, foreign_key="account.id")
     title: str
     category: str
+    contents: str
 
 class Login(SQLModel, table=False):
     username: str
@@ -56,6 +50,8 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
+blogs: list[dict] = []
+
 @app.get("/")
 async def root():
     return {"message": "This is a minimal example."}
@@ -74,12 +70,26 @@ async def get_account(account_id: int, session: Session = Depends(get_session)):
 async def xss_dom_based(query: str = ""):
     return f'<html><body><p>Results for: {query}</p></body></html>'
 
+@app.get("/blogs")
+async def get_blogs():
+    return blogs
+
 @app.post("/accounts")
 async def register_account(data: Account, session: Session = Depends(get_session)):
     session.add(data)
     session.commit()
     session.refresh(data)
     return {"message": "Registration successful."}
+
+@app.post("/blogs")
+async def post_blog(blog: Blog):
+    blogs.append({
+        "title": blog.title,
+        "category": blog.category,
+        "contents": blog.contents
+    })
+    return {"blog_quantity": len(blogs)}
+
 @app.post("/accounts-vulnerable")
 async def sql_injection(username: str = Form(...), password: str = Form(...), session: Session = Depends(get_session)):
     query = text(f'SELECT * FROM account WHERE username = "{username}" AND password = "{password}"')

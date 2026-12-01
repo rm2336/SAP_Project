@@ -64,7 +64,12 @@ const Blog = () => {
             <h1>Blog Editor</h1>
             <ul>
                 {blogs.map((blog) => (
-                    <li key={blog.id}>{blog.title} ({blog.category})</li>
+                    <li
+                        key={blog.id}
+                        dangerouslySetInnerHTML={{
+                        __html: `${blog.title} (${blog.category}) : ${blog.contents}`
+                     }}
+                    />
                 ))}
             </ul>
             <form onSubmit={handleSubmit}>
