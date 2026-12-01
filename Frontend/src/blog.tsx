@@ -17,6 +17,8 @@ const Blog = () => {
         account_id: 1,
         contents: ''
     })
+    const [filter, setFilter] = useState('')
+    const [filterText, setFilterText] = useState('')
 
     useEffect(() => {
         async function loadBlogs() {
@@ -41,6 +43,14 @@ const Blog = () => {
         })
     }
 
+    const handleFilterInput = (e) => {
+        setFilterText(e.target.value)
+
+        if (e.target.value.trim() === '') {
+            setFilter('')
+        }
+    }
+
     const handleSubmit = async(e) => {
         e.preventDefault()
         try {
@@ -53,17 +63,27 @@ const Blog = () => {
             if (!response.ok) {
                 throw new Error(data.message)
             }
-            setBlogs((current) => [...current, data])
+            setBlogs((current) => [...current, data.data])
         } catch (error) {
             console.log(error.message)
         }
     }
 
+    const handleFilterSubmit = async(e) => {
+        e.preventDefault()
+        setFilter(filterText)
+        console.log("Applying filter " + filter)
+    }
+
+    // Filter results
+    const filteredBlogs = filter ? blogs.filter((blog) => blog.category === filter)
+                                 : blogs
+
     return (
         <div>
             <h1>Blog Editor</h1>
             <ul>
-                {blogs.map((blog) => (
+                {filteredBlogs.map((blog) => (
                     <li
                         key={blog.id}
                         dangerouslySetInnerHTML={{
@@ -77,6 +97,10 @@ const Blog = () => {
                 <input name="category" value={formData.category} onChange={handleInput} placeholder="Category" required />
                 <input name="contents" value={formData.contents} onChange={handleInput} placeholder="Contents" required />
                 <button type="submit">Create Post</button>
+            </form>
+            <form onSubmit={handleFilterSubmit}>
+                <input name="filter" value={filterText} onChange={handleFilterInput} placeholder="Filter inputs" />
+                <button type="submit">Filter Posts</button>
             </form>
         </div>
     )

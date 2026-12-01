@@ -10,6 +10,8 @@ import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
 import Navbar from './navbar.tsx'
 import Blog from './blog.tsx'
+import BlogViewer from './blogviewer.tsx'
+import AdminView from './adminview.tsx'
 import './App.css'
 
 function Register() {
@@ -91,14 +93,41 @@ function Register() {
     );
 }
 
-function XSSDOMBased() {
-        const [searchParams] = useSearchParams()
-    const q = searchParams.get('query') || ''
-
-    return (
-    <div dangerouslySetInnerHTML={{__html: q}}>
-    </div>
-  )
+function SearchBlogs() {
+    const [searchParams, setSearchParams] = useSearchParams()
+    const [blogViewer, setBlogViewer] = useState<BlogViewer>()
+    const q = searchParams.get('search') || ''
+    if (q == '') {
+        return (
+            <>
+            <div>
+                <form>
+                    <input type="text" name="search" placeholder="Search blogs"
+                    />
+                    <button onSubmit={SearchBlogs}>Search</button>
+                </form>
+            </div>
+        <div dangerouslySetInnerHTML={{__html: q}}>
+        </div>
+        </>
+        )
+    }
+    else {
+        return (
+            <>
+            <div>
+                <form>
+                    <input type="text" name="search" placeholder="Search blogs"
+                    />
+                    <button onSubmit={SearchBlogs}>Search</button>
+                </form>
+                <p>Search results for:</p>
+            </div>
+            <div dangerouslySetInnerHTML={{__html: q}}>
+            </div>
+        </>
+      )
+  }
 }
 
 function Home() {
@@ -119,6 +148,7 @@ function Login( {isAuthenticated, setIsAuthenticated, isAdmin, setIsAdmin} ) {
         username: '',
         password: '',
     });
+    const [loginMessage, setLoginMessage] = useState('')
 
     useEffect(() => {
         const token = sessionStorage.getItem('isAuthenticated')
@@ -158,6 +188,10 @@ function Login( {isAuthenticated, setIsAuthenticated, isAdmin, setIsAdmin} ) {
             if (data.authenticated) {
                 setIsAuthenticated(true)
                 sessionStorage.setItem('isAuthenticated', 'true')
+                setLoginMessage('Login successful!')
+            }
+            else {
+                setLoginMessage(data.message)
             }
         console.log(data.user.role)
             if (data.user.role == 'admin') {
@@ -173,6 +207,7 @@ function Login( {isAuthenticated, setIsAuthenticated, isAdmin, setIsAdmin} ) {
     return (
         <div>
             <h1>Log into your account</h1>
+            <h1 style={{color:'red'}}>{loginMessage}</h1>
             <form onSubmit={handleSubmit}>
                 <input
                     type="text"
@@ -210,6 +245,7 @@ function Logout( {isAuthenticated, setIsAuthenticated, isAdmin, setIsAdmin} ) {
 }
 
 function App() {
+    const [queryParam, setQueryParam] = useState('')
     const [isAuthenticated, setIsAuthenticated] = useState(
         () => sessionStorage.getItem('isAuthenticated') === 'true'
     )
@@ -220,7 +256,6 @@ function App() {
       { label: 'Home', to: '/'},
       { label: 'Register', to: '/register'},
       { label: 'Login', to: '/login'},
-      { label: 'DOM-Based XSS', to: '/xss/dom'}
   ];
   const navbarLinksOnline = [
       { label: 'Home', to: '/'},
@@ -283,13 +318,13 @@ function App() {
             <div>
                 <Navbar links={navbarLinksOffline} />
                 <Routes>
-                    <Route path="/" element={<Home />} />
+                    <Route path="/" element=<> {<Home />} {<SearchBlogs />} </> />
                     <Route path="/register" element={<Register />} />
                     <Route path="/login" element={<Login isAuthenticated={isAuthenticated} setIsAuthenticated={setIsAuthenticated}
                                                     isAdmin={isAdmin} setIsAdmin={setIsAdmin}/>} />
-                    <Route path="/xss/dom" element={<XSSDOMBased />} />
                 </Routes>
                 <p>Hall of Fame Account: {data.username}, {data.email}, Password: {data.password}</p>
+                <BlogViewer/>
             </div>
           </section>
         </>
@@ -302,12 +337,14 @@ function App() {
             <div>
                 <Navbar links={navbarLinksAdmin} />
                 <Routes>
-                    <Route path="/" element={<Home />} />
+                    <Route path="/" element=<> {<Home />} {<SearchBlogs />} </> />
                     <Route path="/logout" element={<Logout isAuthenticated={isAuthenticated} setIsAuthenticated={setIsAuthenticated}
                                                     isAdmin={isAdmin} setIsAdmin={setIsAdmin}/>} />
                     <Route path="/blog" element={<Blog />} />
+                    <Route path="/admin" element={<AdminView />} />
                 </Routes>
                 <p>Hall of Fame Account: {data.username}, {data.email}, Password: {data.password}</p>
+                <BlogViewer/>
             </div>
           </section>
         </>
@@ -320,12 +357,13 @@ function App() {
             <div>
                 <Navbar links={navbarLinksOnline} />
                 <Routes>
-                    <Route path="/" element={<Home />} />
+                    <Route path="/" element=<> {<Home />} {<SearchBlogs />} </> />
                     <Route path="/logout" element={<Logout isAuthenticated={isAuthenticated} setIsAuthenticated={setIsAuthenticated}
                                                     isAdmin={isAdmin} setIsAdmin={setIsAdmin}/>} />
                     <Route path="/blog" element={<Blog />} />
                 </Routes>
                 <p>Hall of Fame Account: {data.username}, {data.email}, Password: {data.password}</p>
+                <BlogViewer/>
             </div>
           </section>
         </>

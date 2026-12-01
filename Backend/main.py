@@ -16,6 +16,7 @@ class Account(SQLModel, table=True):
     password: str
     email: str
     role: str
+    suspended: bool | None = Field(default=False)
 
 class Blog(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
@@ -66,6 +67,14 @@ async def get_account(account_id: int, session: Session = Depends(get_session)):
     if account is None:
         raise HTTPException(status_code="404", detail="Account not found.")
 
+@app.get("/accounts")
+async def get_accounts(session: Session = Depends(get_session)):
+    query = text(f'SELECT id, username, email, suspended, role FROM account')
+    rows = session.exec(query)
+    success = bool(rows)
+    if success:
+        return [dict(row._mapping) for row in rows]
+
 @app.get("/xss/dom", response_class=HTMLResponse)
 async def xss_dom_based(query: str = ""):
     return f'<html><body><p>Results for: {query}</p></body></html>'
@@ -88,7 +97,7 @@ async def post_blog(blog: Blog):
         "category": blog.category,
         "contents": blog.contents
     })
-    return {"blog_quantity": len(blogs)}
+    return {"blog_quantity": len(blogs), "data": blog}
 
 @app.post("/accounts-vulnerable")
 async def sql_injection(username: str = Form(...), password: str = Form(...), session: Session = Depends(get_session)):
@@ -98,9 +107,11 @@ async def sql_injection(username: str = Form(...), password: str = Form(...), se
 
 @app.post("/login")
 async def login(username: str = Form(...), password: str = Form(...), session: Session = Depends(get_session)):
-    query = text(f'SELECT id, username, password, role FROM account WHERE username = :username AND password = :password LIMIT 1')
+    query = text(f'SELECT id, username, password, role, suspended FROM account WHERE username = :username AND password = :password LIMIT 1')
     row = session.exec(query, params={"username": username, "password": password}).mappings().first()
     success = bool(row)
+    if (row["suspended"] == True):
+        return {"authenticated": False, "message": "Account is suspended."}
     if not success:
         return {"authenticated": False, "message": "Invalid credentials."}
 
@@ -109,4 +120,20 @@ async def login(username: str = Form(...), password: str = Form(...), session: S
         "user": {"id": row["id"], "username": row["username"], "role": row["role"]}
     }
 
+@app.put("/accounts/{account_id}")
+async def get_account(account_id: int, session: Session = Depends(get_session)):
+    print(f"Received account id={account_id}")
+    statement = select(Account).where(Account.id == account_id)
+    account = session.exec(statement).first()
+    print(f"Result={account}")
+    if account.suspended == True:
+        account.suspended = False
+    else:
+        account.suspended = True
+    session.add(account)
+    session.commit()
+    session.refresh(account)
+    return {"id": account.id, "username": account.username, "email": account.email, "password": account.password, "suspended": account.suspended}
+    if account is None:
+        raise HTTPException(status_code="404", detail="Account not found.")
 
