@@ -14,7 +14,6 @@ const Blog = () => {
     const [formData, setFormData] = useState({
         title: '',
         category: '',
-        account_id: 1,
         contents: ''
     })
     const [filter, setFilter] = useState('')
@@ -75,6 +74,26 @@ const Blog = () => {
         console.log("Applying filter " + filter)
     }
 
+    async function deleteBlog(blogId) {
+        try {
+            const response = await fetch(`http://127.0.0.1:8000/blogs/${blogId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(json.message)
+           }
+           setBlogs((blogs) =>
+                blogs.filter((blog) => blog.id !== blogId))
+           } catch (error) {
+               console.log(error.message)
+        }
+
+    }
+
     // Filter results
     const filteredBlogs = filter ? blogs.filter((blog) => blog.category === filter)
                                  : blogs
@@ -84,12 +103,15 @@ const Blog = () => {
             <h1>Blog Editor</h1>
             <ul>
                 {filteredBlogs.map((blog) => (
-                    <li
-                        key={blog.id}
-                        dangerouslySetInnerHTML={{
-                        __html: `${blog.title} (${blog.category}) : ${blog.contents}`
-                     }}
-                    />
+                <li key={blog.id}>
+                  <span
+                    dangerouslySetInnerHTML={{
+                      __html: `${blog.id} - ${blog.title} (${blog.category}) : ${blog.contents}`,
+                    }}
+                  />{' '}
+                  <button onClick={() => deleteBlog(blog.id)}>Delete</button>{' '}
+                  <button>Edit</button>
+                 </li>
                 ))}
             </ul>
             <form onSubmit={handleSubmit}>

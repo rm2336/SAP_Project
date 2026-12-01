@@ -65,7 +65,7 @@ async def get_account(account_id: int, session: Session = Depends(get_session)):
     print(f"Result={account}")
     return {"username": account.username, "email": account.email, "password": account.password, "role": account.role}
     if account is None:
-        raise HTTPException(status_code="404", detail="Account not found.")
+        raise HTTPException(status_code=404, detail="Account not found.")
 
 @app.get("/accounts")
 async def get_accounts(session: Session = Depends(get_session)):
@@ -92,12 +92,16 @@ async def register_account(data: Account, session: Session = Depends(get_session
 
 @app.post("/blogs")
 async def post_blog(blog: Blog):
-    blogs.append({
+    next_id = max((blog["id"] for blog in blogs), default=0) + 1
+    print(f"Next blog ID: {next_id}")
+    new_blog = {
+        "id": next_id,
         "title": blog.title,
         "category": blog.category,
         "contents": blog.contents
-    })
-    return {"blog_quantity": len(blogs), "data": blog}
+    }
+    blogs.append(new_blog)
+    return {"blog_quantity": len(blogs), "data": new_blog}
 
 @app.post("/accounts-vulnerable")
 async def sql_injection(username: str = Form(...), password: str = Form(...), session: Session = Depends(get_session)):
@@ -135,5 +139,17 @@ async def get_account(account_id: int, session: Session = Depends(get_session)):
     session.refresh(account)
     return {"id": account.id, "username": account.username, "email": account.email, "password": account.password, "suspended": account.suspended}
     if account is None:
-        raise HTTPException(status_code="404", detail="Account not found.")
+        raise HTTPException(status_code=404, detail="Account not found.")
+
+@app.delete("/blogs/{blog_id}", status_code=204)
+async def delete_blog(blog_id: int):
+    print(f"Received blog id={blog_id}")
+    for index, blog in enumerate(blogs):
+        if blog["id"] == blog_id:
+            blogs.pop(index)
+    if blog is None:
+        raise HTTPException(status_code=404, detail="Blog not found.")
+    return {"message": "Blog deleted."}
+
+
 
