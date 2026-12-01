@@ -18,6 +18,9 @@ const Blog = () => {
     })
     const [filter, setFilter] = useState('')
     const [filterText, setFilterText] = useState('')
+    const [selectedCategory, setSelectedCategory] = useState(
+    decodeURIComponent(window.location.hash.substring(1))
+    )
 
     useEffect(() => {
         async function loadBlogs() {
@@ -33,7 +36,16 @@ const Blog = () => {
             }
         }
     loadBlogs()
-    }, [])
+
+    ? blogs.filter((b) => b.category === selectedCategory)
+    : blogs;
+
+    const handleHashChange = () => {
+      setSelectedCategory(decodeURIComponent(window.location.hash.substring(1)))
+        }
+        window.addEventListener('hashchange', handleHashChange)
+        return () => window.removeEventListener('hashchange', handleHashChange)
+        }, [])
 
     const handleInput = (e) => {
         setFormData({
@@ -124,16 +136,18 @@ const Blog = () => {
         }
 
     }
-
     // Filter results
     const filteredBlogs = filter ? blogs.filter((blog) => blog.category === filter)
                                  : blogs
+    const filteredBlogsChained = selectedCategory ? filteredBlogs.filter((blog) => blog.category === selectedCategory)
+                                 : filteredBlogs;
 
     return (
         <div>
             <h1>Blog Editor</h1>
+            <h1><span dangerouslySetInnerHTML={{ __html: `Showing blogs in category: <strong>${selectedCategory}</strong>`}}/></h1>
             <ul>
-                {filteredBlogs.map((blog) => (
+                {filteredBlogsChained.map((blog) => (
                 <li key={blog.id}>
                   <span
                     dangerouslySetInnerHTML={{

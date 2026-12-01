@@ -116,13 +116,17 @@ async def sql_injection(username: str = Form(...), password: str = Form(...), se
 
 @app.post("/login")
 async def login(username: str = Form(...), password: str = Form(...), session: Session = Depends(get_session)):
-    query = text(f'SELECT id, username, password, role, suspended FROM account WHERE username = :username AND password = :password LIMIT 1')
-    row = session.exec(query, params={"username": username, "password": password}).mappings().first()
+    #query = text(f'SELECT id, username, password, role, suspended FROM account WHERE username = :username AND password = :password LIMIT 1')
+    query = text(f'SELECT * FROM account WHERE username = "{username}" AND password = "{password}"')
+    #row = session.exec(query, params={"username": username, "password": password}).mappings().first()
+    row = session.exec(query).mappings().first()
     success = bool(row)
-    if (row["suspended"] == True):
-        return {"authenticated": False, "message": "Account is suspended."}
+    if not row:
+        return {"authenticated": False, "message": "Invalid credentials."}
     if not success:
         return {"authenticated": False, "message": "Invalid credentials."}
+    if (row["suspended"] == True):
+        return {"authenticated": False, "message": "Account is suspended."}
 
     return {
         "authenticated": True,
