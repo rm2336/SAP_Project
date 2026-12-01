@@ -3,11 +3,13 @@
 // https://react.dev/reference/react/useEffect
 
 import { useState, useEffect } from 'react'
-import { Routes, Route } from 'react-router'
+import { Routes, Route, useSearchParams, useNavigate } from 'react-router'
+//import { useSearchParams } from 'react-router-dom'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
 import Navbar from './navbar.tsx'
+import Blog from './blog.tsx'
 import './App.css'
 
 function Register() {
@@ -89,7 +91,18 @@ function Register() {
     );
 }
 
+function XSSDOMBased() {
+        const [searchParams] = useSearchParams()
+    const q = searchParams.get('query') || ''
+
+    return (
+    <div dangerouslySetInnerHTML={{__html: q}}>
+    </div>
+  )
+}
+
 function Home() {
+
     return (
       <section id="center">
         <div>
@@ -100,11 +113,19 @@ function Home() {
     )
 }
 
-function Login() {
+function Login( {isAuthenticated, setIsAuthenticated, isAdmin, setIsAdmin} ) {
+    const navigate = useNavigate()
     const [formData, setFormData] = useState({
         username: '',
         password: '',
     });
+
+    useEffect(() => {
+        const token = sessionStorage.getItem('isAuthenticated')
+        if (token) {
+            navigate('/', {replace: true})
+        }
+    }, [navigate])
 
     const handleInput = (e) => {
         setFormData({
@@ -121,7 +142,8 @@ function Login() {
         payloadData.append('username', formData.username)
         payloadData.append('password', formData.password)
         try {
-            const response = await fetch('http://127.0.0.1:8000/accounts-vulnerable', {
+            //const response = await fetch('http://127.0.0.1:8000/accounts-vulnerable', {
+            const response = await fetch('http://127.0.0.1:8000/login', {
                 method: 'POST',
                 body: payloadData
             });
@@ -131,8 +153,18 @@ function Login() {
             if (!response.ok) {
                 throw new Error(data.message);
             }
-            console.log("Injecting SQL...")
             console.log(data)
+
+            if (data.authenticated) {
+                setIsAuthenticated(true)
+                sessionStorage.setItem('isAuthenticated', 'true')
+            }
+        console.log(data.user.role)
+            if (data.user.role == 'admin') {
+                setIsAdmin(true)
+                sessionStorage.setItem('isAdmin', 'true')
+            }
+            navigate('/', {replace: true})
         } catch (error) {
             console.log(error.message);
         }
@@ -162,11 +194,46 @@ function Login() {
     )
 }
 
+function Logout( {isAuthenticated, setIsAuthenticated, isAdmin, setIsAdmin} ) {
+    const navigate = useNavigate()
+
+    useEffect(() => {
+        setIsAuthenticated(false)
+        setIsAdmin(false)
+        sessionStorage.clear()
+        console.log("Authenticated: " + isAuthenticated)
+        console.log("Admin privileges: " + isAdmin)
+        navigate('/', {replace: true})
+    }, [navigate])
+
+    return null
+}
+
 function App() {
-  const navbarLinks = [
-      { text: 'Home', url: '/'},
-      { text: 'Register', url: '/register'},
-      { text: 'Login', url: '/login'}
+    const [isAuthenticated, setIsAuthenticated] = useState(
+        () => sessionStorage.getItem('isAuthenticated') === 'true'
+    )
+    const [isAdmin, setIsAdmin] = useState(
+        () => sessionStorage.getItem('isAdmin') === 'true'
+    )
+  const navbarLinksOffline = [
+      { label: 'Home', to: '/'},
+      { label: 'Register', to: '/register'},
+      { label: 'Login', to: '/login'},
+      { label: 'DOM-Based XSS', to: '/xss/dom'}
+  ];
+  const navbarLinksOnline = [
+      { label: 'Home', to: '/'},
+      { label: 'Blog', to: '/blog'},
+      { label: 'Preferences', to: '/preferences'},
+      { label: 'Logout', to: '/logout'}
+  ];
+    const navbarLinksAdmin = [
+      { label: 'Home', to: '/'},
+      { label: 'Blog', to: '/blog'},
+      { label: 'Preferences', to: '/preferences'},
+      { label: 'Admin Settings', to:'/admin'},
+      { label: 'Logout', to: '/logout'}
   ];
   const [data, setData] = useState({
       username: '',
@@ -176,6 +243,7 @@ function App() {
   });
 
   useEffect(() => {
+      console.log("Admin privileges: " + isAdmin)
       const cleanup = new AbortController()
     async function fetchOldestAccount() {
       try {
@@ -203,22 +271,65 @@ function App() {
     return () => cleanup.abort()
 }, [])
 
+  const token = sessionStorage.getItem("isAuthenticated")
+  const second_token = sessionStorage.getItem("isAdmin")
+  console.log(token)
+  console.log(second_token)
 
-  return (
-    <>
-      <section id="top">
-        <div>
-            <Navbar links={navbarLinks} />
-            <Routes>
-                <Route path="/" element={<Home />} />
-                <Route path="/register" element={<Register />} />
-                <Route path="/login" element={<Login />} />
-            </Routes>
-            <p>Hall of Fame Account: {data.username}, {data.email}, Password: {data.password}</p>
-        </div>
-      </section>
-    </>
-  )
+  if (!token)  {
+      return (
+        <>
+          <section id="top">
+            <div>
+                <Navbar links={navbarLinksOffline} />
+                <Routes>
+                    <Route path="/" element={<Home />} />
+                    <Route path="/register" element={<Register />} />
+                    <Route path="/login" element={<Login isAuthenticated={isAuthenticated} setIsAuthenticated={setIsAuthenticated}
+                                                    isAdmin={isAdmin} setIsAdmin={setIsAdmin}/>} />
+                    <Route path="/xss/dom" element={<XSSDOMBased />} />
+                </Routes>
+                <p>Hall of Fame Account: {data.username}, {data.email}, Password: {data.password}</p>
+            </div>
+          </section>
+        </>
+      )
+  }
+  else if (second_token) {
+    return (
+         <>
+          <section id="top">
+            <div>
+                <Navbar links={navbarLinksAdmin} />
+                <Routes>
+                    <Route path="/" element={<Home />} />
+                    <Route path="/logout" element={<Logout isAuthenticated={isAuthenticated} setIsAuthenticated={setIsAuthenticated}
+                                                    isAdmin={isAdmin} setIsAdmin={setIsAdmin}/>} />
+                    <Route path="/blog" element={<Blog />} />
+                </Routes>
+                <p>Hall of Fame Account: {data.username}, {data.email}, Password: {data.password}</p>
+            </div>
+          </section>
+        </>
+    )
+  }
+  else
+    return (
+         <>
+          <section id="top">
+            <div>
+                <Navbar links={navbarLinksOnline} />
+                <Routes>
+                    <Route path="/" element={<Home />} />
+                    <Route path="/logout" element={<Logout isAuthenticated={isAuthenticated} setIsAuthenticated={setIsAuthenticated}
+                                                    isAdmin={isAdmin} setIsAdmin={setIsAdmin}/>} />
+                    <Route path="/blog" element={<Blog />} />
+                </Routes>
+                <p>Hall of Fame Account: {data.username}, {data.email}, Password: {data.password}</p>
+            </div>
+          </section>
+        </>
+    )
 }
 
 export default App

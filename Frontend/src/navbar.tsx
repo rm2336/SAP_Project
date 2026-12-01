@@ -1,10 +1,11 @@
 //https://www.xjavascript.com/blog/react-typescript-navbar/#google_vignette
 
 import React from 'react';
+import { Link } from 'react-router'
 
 // Defines the navbar type
 type NavbarProps = {
-    links: { label: string, url: string }[];
+    links: { label: string, to: string }[];
     }
 
 const Navbar: React.FC<NavbarProps> = ({ links }) => {
@@ -13,7 +14,7 @@ const Navbar: React.FC<NavbarProps> = ({ links }) => {
             <ul>
                 {links.map((link, index) => (
                     <li key={index}>
-                        <a href={link.url}>{link.text}</a>
+                        <Link to={link.to}>{link.label}</Link>
                     </li>
                 ))}
             </ul>

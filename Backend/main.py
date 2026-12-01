@@ -4,6 +4,7 @@
 #https://sqlmodel.tiangolo.com/advanced/datetime/
 from fastapi import FastAPI, Depends, HTTPException, Form
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
 from sqlalchemy import text
 from sqlmodel import Field, SQLModel, create_engine, Session, select
 from datetime import datetime, UTC
@@ -69,6 +70,10 @@ async def get_account(account_id: int, session: Session = Depends(get_session)):
     if account is None:
         raise HTTPException(status_code="404", detail="Account not found.")
 
+@app.get("/xss/dom", response_class=HTMLResponse)
+async def xss_dom_based(query: str = ""):
+    return f'<html><body><p>Results for: {query}</p></body></html>'
+
 @app.post("/accounts")
 async def register_account(data: Account, session: Session = Depends(get_session)):
     session.add(data)
@@ -80,5 +85,18 @@ async def sql_injection(username: str = Form(...), password: str = Form(...), se
     query = text(f'SELECT * FROM account WHERE username = "{username}" AND password = "{password}"')
     rows = session.exec(query).fetchall()
     return [dict(row._mapping) for row in rows]
+
+@app.post("/login")
+async def login(username: str = Form(...), password: str = Form(...), session: Session = Depends(get_session)):
+    query = text(f'SELECT id, username, password, role FROM account WHERE username = :username AND password = :password LIMIT 1')
+    row = session.exec(query, params={"username": username, "password": password}).mappings().first()
+    success = bool(row)
+    if not success:
+        return {"authenticated": False, "message": "Invalid credentials."}
+
+    return {
+        "authenticated": True,
+        "user": {"id": row["id"], "username": row["username"], "role": row["role"]}
+    }
 
 
