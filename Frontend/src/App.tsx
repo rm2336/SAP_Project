@@ -341,7 +341,7 @@ function App() {
                     <Route path="/blog" element={<Blog />} />
                     <Route path="/admin" element={<AdminView />} />
                 </Routes>
-                <p>Hall of Fame Account: {data.username}, {data.email}, Password: {data.password}</p>
+                <p>Hall of Fame Account: {data.username} (Our longest-serving user)</p>
                 <BlogViewer/>
             </div>
           </section>
@@ -360,7 +360,7 @@ function App() {
                                                     isAdmin={isAdmin} setIsAdmin={setIsAdmin}/>} />
                     <Route path="/blog" element={<Blog />} />
                 </Routes>
-                <p>Hall of Fame Account: {data.username}, {data.email}, Password: {data.password}</p>
+                <p>Hall of Fame Account: {data.username} (Our longest-serving user)</p>
                 <BlogViewer/>
             </div>
           </section>

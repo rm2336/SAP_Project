@@ -15,7 +15,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 class HardenedHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         response = await call_next(request)
-        response.headers["X-Content-Type-Options"] ="no-sniff"
+        response.headers["X-Content-Type-Options"] ="nosniff"
         return response
 
 class Account(SQLModel, table=True):
@@ -74,10 +74,8 @@ async def root():
 
 @app.get("/accounts/{account_id}")
 async def get_account(account_id: int, session: Session = Depends(get_session)):
-    print(f"Received account id={account_id}")
     statement = select(Account).where(Account.id == account_id)
     account = session.exec(statement).first()
-    print(f"Result={account}")
     return {"username": account.username}
     if account is None:
         raise HTTPException(status_code=404, detail="Account not found.")
@@ -104,7 +102,6 @@ async def register_account(data: Account, session: Session = Depends(get_session
 @app.post("/blogs")
 async def post_blog(blog: Blog):
     next_id = max((blog["id"] for blog in blogs), default=0) + 1
-    print(f"Next blog ID: {next_id}")
     new_blog = {
         "id": next_id,
         "title": blog.title,
@@ -133,10 +130,8 @@ async def login(username: str = Form(...), password: str = Form(...), session: S
 
 @app.put("/accounts/{account_id}")
 async def get_account(account_id: int, session: Session = Depends(get_session)):
-    print(f"Received account id={account_id}")
     statement = select(Account).where(Account.id == account_id)
     account = session.exec(statement).first()
-    print(f"Result={account}")
     if account.suspended == True:
         account.suspended = False
     else:
@@ -162,7 +157,6 @@ async def update_blog(blog_id: int, data: BlogUpdate):
 
 @app.delete("/blogs/{blog_id}", status_code=204)
 async def delete_blog(blog_id: int):
-    print(f"Received blog id={blog_id}")
     for index, blog in enumerate(blogs):
         if blog["id"] == blog_id:
             blogs.pop(index)
