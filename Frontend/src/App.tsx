@@ -165,7 +165,6 @@ function Login( {isAuthenticated, setIsAuthenticated, isAdmin, setIsAdmin} ) {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        console.log('Submitting ' + JSON.stringify(formData))
         const payloadData = new URLSearchParams()
         payloadData.append('username', formData.username)
         payloadData.append('password', formData.password)
@@ -306,8 +305,6 @@ function App() {
 
   const token = sessionStorage.getItem("isAuthenticated")
   const second_token = sessionStorage.getItem("isAdmin")
-  console.log(token)
-  console.log(second_token)
 
   if (!token)  {
       return (

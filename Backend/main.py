@@ -4,13 +4,16 @@
 #https://sqlmodel.tiangolo.com/advanced/datetime/
 #https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html
 #https://starlette.dev/middleware/
+#https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+#https://argon2-cffi.readthedocs.io/en/stable/parameters.html
+
 from fastapi import FastAPI, Depends, HTTPException, Form, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
 from sqlalchemy import text
 from sqlmodel import Field, SQLModel, create_engine, Session, select
-from datetime import datetime, UTC
 from starlette.middleware.base import BaseHTTPMiddleware
+from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError
 
 class HardenedHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
@@ -54,6 +57,14 @@ def get_session():
     with Session(engine) as session:
         yield session
 
+ph = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1)
+
+def verifyPassword(hash: str, pw: str):
+    try:
+        return ph.verify(hash, pw)
+    except VerifyMismatchError:
+        return "False"
+
 app = FastAPI()
 
 app.add_middleware(HardenedHeadersMiddleware)
@@ -94,9 +105,16 @@ async def get_blogs():
 
 @app.post("/accounts")
 async def register_account(data: Account, session: Session = Depends(get_session)):
-    session.add(data)
+    hashedPw = ph.hash(data.password)
+    newAccount = Account(
+        username = data.username,
+        password = hashedPw,
+        email = data.email,
+        role = data.role
+    )
+    session.add(newAccount)
     session.commit()
-    session.refresh(data)
+    session.refresh(newAccount)
     return {"message": "Registration successful."}
 
 @app.post("/blogs")
@@ -113,20 +131,20 @@ async def post_blog(blog: Blog):
 
 @app.post("/login")
 async def login(username: str = Form(...), password: str = Form(...), session: Session = Depends(get_session)):
-    query = text("SELECT id, username, password, role, suspended FROM account WHERE username = :username AND password = :password LIMIT 1")
-    row = session.exec(query, params={"username": username, "password": password}).mappings().first()
-    success = bool(row)
-    if not row:
-        return {"authenticated": False, "message": "Invalid credentials."}
-    if not success:
-        return {"authenticated": False, "message": "Invalid credentials."}
-    if (row["suspended"] == True):
+    user = session.query(Account).filter(Account.username == username).first()
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    try:
+        ph.verify(user.password, password)
+    except VerifyMismatchError:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    if (user.suspended == True):
         return {"authenticated": False, "message": "Account is suspended."}
-
-    return {
-        "authenticated": True,
-        "user": {"id": row["id"], "username": row["username"], "role": row["role"]}
-    }
+    else:
+        return {
+            "authenticated": True,
+            "user": {"username": user.username, "role": user.role}
+        }
 
 @app.put("/accounts/{account_id}")
 async def get_account(account_id: int, session: Session = Depends(get_session)):
