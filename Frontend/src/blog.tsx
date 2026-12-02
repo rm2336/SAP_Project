@@ -145,15 +145,11 @@ const Blog = () => {
     return (
         <div>
             <h1>Blog Editor</h1>
-            <h1><span dangerouslySetInnerHTML={{ __html: `Showing blogs in category: <strong>${selectedCategory}</strong>`}}/></h1>
+            <h1>Showing blogs in category: <strong>${selectedCategory}</strong></h1>
             <ul>
                 {filteredBlogsChained.map((blog) => (
                 <li key={blog.id}>
-                  <span
-                    dangerouslySetInnerHTML={{
-                      __html: `${blog.id} - ${blog.title} (${blog.category}) : ${blog.contents}`,
-                    }}
-                  />{' '}
+                  <span>${blog.id} - ${blog.title} (${blog.category}) : ${blog.contents}</span>
                   <button onClick={() => deleteBlog(blog.id)}>Delete</button>{' '}
                   <button onClick={() => updateBlog(blog.id, formData.title, formData.category, formData.contents)}>Edit</button>
                  </li>

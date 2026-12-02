@@ -70,10 +70,7 @@ const BlogViewer = () => {
                 {searchResults.map((blog) => (
                     <li
                         key={blog.id}
-                        dangerouslySetInnerHTML={{
-                        __html: `${blog.title} (${blog.category}) : ${blog.contents}`
-                     }}
-                    />
+                    >${blog.title} (${blog.category}) : ${blog.contents}</li>
                 ))}
             </ul>
             <form onSubmit={handleFilterSubmit}>

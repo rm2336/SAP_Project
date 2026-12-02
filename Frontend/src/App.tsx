@@ -107,8 +107,7 @@ function SearchBlogs() {
                     <button onSubmit={SearchBlogs}>Search</button>
                 </form>
             </div>
-        <div dangerouslySetInnerHTML={{__html: q}}>
-        </div>
+        <div>{q}</div>
         </>
         )
     }
@@ -123,8 +122,7 @@ function SearchBlogs() {
                 </form>
                 <p>Search results for:</p>
             </div>
-            <div dangerouslySetInnerHTML={{__html: q}}>
-            </div>
+            <div>{q}</div>
         </>
       )
   }
