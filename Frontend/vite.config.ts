@@ -40,5 +40,11 @@ export default defineConfig({
 			  rewrite: (path) => path.replace(/^\api/, ''),
 		  },
 	  },
+      headers: {
+        "X-Content-Type-Options": "nosniff",
+      },
+  },
+  preview: {
+        "X-Content-Type-Options": "nosniff",
   },
 })

@@ -2,13 +2,21 @@
 #https://sqlmodel.tiangolo.com/tutorial/create-db-and-table/
 #https://sqlmodel.tiangolo.com/tutorial/connect/create-connected-tables/#create-the-team-table
 #https://sqlmodel.tiangolo.com/advanced/datetime/
-from fastapi import FastAPI, Depends, HTTPException, Form
+#https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html
+#https://starlette.dev/middleware/
+from fastapi import FastAPI, Depends, HTTPException, Form, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from sqlalchemy import text
 from sqlmodel import Field, SQLModel, create_engine, Session, select
 from datetime import datetime, UTC
+from starlette.middleware.base import BaseHTTPMiddleware
 
+class HardenedHeadersMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] ="no-sniff"
+        return response
 
 class Account(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
@@ -47,6 +55,8 @@ def get_session():
         yield session
 
 app = FastAPI()
+
+app.add_middleware(HardenedHeadersMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
