@@ -45,7 +45,7 @@ class Login(SQLModel, table=False):
 sqlite_file_name = "database.db"
 sqlite_url = f"sqlite:///{sqlite_file_name}"
 
-engine = create_engine(sqlite_url, echo=True)
+engine = create_engine(sqlite_url, echo=False)
 
 SQLModel.metadata.create_all(engine)
 
@@ -78,7 +78,7 @@ async def get_account(account_id: int, session: Session = Depends(get_session)):
     statement = select(Account).where(Account.id == account_id)
     account = session.exec(statement).first()
     print(f"Result={account}")
-    return {"username": account.username, "email": account.email, "password": account.password, "role": account.role}
+    return {"username": account.username}
     if account is None:
         raise HTTPException(status_code=404, detail="Account not found.")
 
@@ -89,10 +89,6 @@ async def get_accounts(session: Session = Depends(get_session)):
     success = bool(rows)
     if success:
         return [dict(row._mapping) for row in rows]
-
-@app.get("/xss/dom", response_class=HTMLResponse)
-async def xss_dom_based(query: str = ""):
-    return f'<html><body><p>Results for: {query}</p></body></html>'
 
 @app.get("/blogs")
 async def get_blogs():
@@ -118,18 +114,10 @@ async def post_blog(blog: Blog):
     blogs.append(new_blog)
     return {"blog_quantity": len(blogs), "data": new_blog}
 
-@app.post("/accounts-vulnerable")
-async def sql_injection(username: str = Form(...), password: str = Form(...), session: Session = Depends(get_session)):
-    query = text(f'SELECT * FROM account WHERE username = "{username}" AND password = "{password}"')
-    rows = session.exec(query).fetchall()
-    return [dict(row._mapping) for row in rows]
-
 @app.post("/login")
 async def login(username: str = Form(...), password: str = Form(...), session: Session = Depends(get_session)):
-    #query = text(f'SELECT id, username, password, role, suspended FROM account WHERE username = :username AND password = :password LIMIT 1')
-    query = text(f'SELECT * FROM account WHERE username = "{username}" AND password = "{password}"')
-    #row = session.exec(query, params={"username": username, "password": password}).mappings().first()
-    row = session.exec(query).mappings().first()
+    query = text("SELECT id, username, password, role, suspended FROM account WHERE username = :username AND password = :password LIMIT 1")
+    row = session.exec(query, params={"username": username, "password": password}).mappings().first()
     success = bool(row)
     if not row:
         return {"authenticated": False, "message": "Invalid credentials."}
@@ -156,7 +144,7 @@ async def get_account(account_id: int, session: Session = Depends(get_session)):
     session.add(account)
     session.commit()
     session.refresh(account)
-    return {"id": account.id, "username": account.username, "email": account.email, "password": account.password, "suspended": account.suspended}
+    return {"id": account.id, "username": account.username}
     if account is None:
         raise HTTPException(status_code=404, detail="Account not found.")
 

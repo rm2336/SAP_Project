@@ -321,7 +321,7 @@ function App() {
                     <Route path="/login" element={<Login isAuthenticated={isAuthenticated} setIsAuthenticated={setIsAuthenticated}
                                                     isAdmin={isAdmin} setIsAdmin={setIsAdmin}/>} />
                 </Routes>
-                <p>Hall of Fame Account: {data.username}, {data.email}, Password: {data.password}</p>
+                <p>Hall of Fame Account: {data.username} (Our longest-serving user)</p>
                 <BlogViewer/>
             </div>
           </section>
