@@ -204,7 +204,7 @@ function Login( {isAuthenticated, setIsAuthenticated, isAdmin, setIsAdmin} ) {
     return (
         <div>
             <h1>Log into your account</h1>
-            <h1 style={{color:'red'}}>{loginMessage}</h1>
+            <h1 className="login-message">{loginMessage}</h1>
             <form onSubmit={handleSubmit}>
                 <input
                     type="text"
