@@ -116,8 +116,6 @@ def verifyPassword(hash: str, pw: str):
 
 app = FastAPI()
 
-app.add_middleware(HardenedHeadersMiddleware)
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -125,6 +123,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"]
 )
+
+app.add_middleware(HardenedHeadersMiddleware)
 
 blogs: list[dict] = []
 

@@ -1,5 +1,4 @@
-import React from 'react'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type ChangeEvent, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 
 type BlogPost = {
@@ -12,13 +11,6 @@ type BlogPost = {
 
 const BlogViewer = () => {
     const [blogs, setBlogs] = useState<BlogPost[]>([])
-    const [formData, setFormData] = useState({
-        title: '',
-        category: '',
-        account_id: 1,
-        contents: ''
-    })
-    const [queryParameter, setQueryParameter] = useState('')
     const [filter, setFilter] = useState('')
     const [filterText, setFilterText] = useState('')
 
@@ -32,13 +24,13 @@ const BlogViewer = () => {
                 }
                 setBlogs(json)
             } catch (error) {
-                console.log(error.message)
+                console.log(error instanceof Error ? error.message : error)
             }
         }
     loadBlogs()
     }, [])
 
-    const handleFilterInput = (e) => {
+    const handleFilterInput = (e: ChangeEvent<HTMLInputElement>) => {
         setFilterText(e.target.value)
 
         if (e.target.value.trim() === '') {
@@ -46,7 +38,7 @@ const BlogViewer = () => {
         }
     }
 
-    const handleFilterSubmit = async(e) => {
+    const handleFilterSubmit = async(e: FormEvent<HTMLFormElement>) => {
         e.preventDefault()
         setFilter(filterText)
         console.log("Applying filter " + filter)
@@ -56,8 +48,7 @@ const BlogViewer = () => {
     const filteredBlogs = filter ? blogs.filter((blog) => blog.category === filter)
                                  : blogs
     // Filter according to search
-    const [searchParams, setSearchParams] = useSearchParams()
-    const [blogViewer, setBlogViewer] = useState<BlogViewer>()
+    const [searchParams] = useSearchParams()
     const q = searchParams.get('search') || ''
     console.log("Blog viewer is using search parameters: " + q)
     const searchResults = q ? filteredBlogs.filter((blog) => blog.contents.toLowerCase().includes(q.toLowerCase()))

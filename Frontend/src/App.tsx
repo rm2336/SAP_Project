@@ -2,12 +2,8 @@
 // https://react.dev/reference/react-dom/components/form
 // https://react.dev/reference/react/useEffect
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type ChangeEvent, type FormEvent } from 'react'
 import { Routes, Route, useSearchParams, useNavigate } from 'react-router'
-//import { useSearchParams } from 'react-router-dom'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
 import Navbar from './navbar.tsx'
 import Blog from './blog.tsx'
 import BlogViewer from './blogviewer.tsx'
@@ -22,14 +18,14 @@ function Register() {
         role: 'user'
     });
 
-    const handleInput = (e) => {
+    const handleInput = (e: ChangeEvent<HTMLInputElement>) => {
         setFormData({
             ...formData,
             [e.target.name]: e.target.value,
         });
     }
 
-    const handleSubmit = async (e) => {
+    const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
         try {
@@ -47,7 +43,7 @@ function Register() {
                 throw new Error(data.message);
             }
         } catch (error) {
-            console.log(error.message);
+            console.log(error instanceof Error ? error.message : error);
         }
     }
 
@@ -94,8 +90,7 @@ function Register() {
 }
 
 function SearchBlogs() {
-    const [searchParams, setSearchParams] = useSearchParams()
-    const [blogViewer, setBlogViewer] = useState<BlogViewer>()
+    const [searchParams] = useSearchParams()
     const q = searchParams.get('search') || ''
     if (q == '') {
         return (
@@ -140,7 +135,14 @@ function Home() {
     )
 }
 
-function Login( {isAuthenticated, setIsAuthenticated, isAdmin, setIsAdmin} ) {
+type AuthProps = {
+    isAuthenticated: boolean
+    setIsAuthenticated: (value: boolean) => void
+    isAdmin: boolean
+    setIsAdmin: (value: boolean) => void
+}
+
+function Login({ setIsAuthenticated, setIsAdmin }: AuthProps) {
     const navigate = useNavigate()
     const [formData, setFormData] = useState({
         username: '',
@@ -155,14 +157,14 @@ function Login( {isAuthenticated, setIsAuthenticated, isAdmin, setIsAdmin} ) {
         }
     }, [navigate])
 
-    const handleInput = (e) => {
+    const handleInput = (e: ChangeEvent<HTMLInputElement>) => {
         setFormData({
             ...formData,
             [e.target.name]: e.target.value,
         });
     }
 
-    const handleSubmit = async (e) => {
+    const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
         const payloadData = new URLSearchParams()
@@ -197,7 +199,7 @@ function Login( {isAuthenticated, setIsAuthenticated, isAdmin, setIsAdmin} ) {
             }
             navigate('/', {replace: true})
         } catch (error) {
-            console.log(error.message);
+            console.log(error instanceof Error ? error.message : error);
         }
     }
 
@@ -226,7 +228,7 @@ function Login( {isAuthenticated, setIsAuthenticated, isAdmin, setIsAdmin} ) {
     )
 }
 
-function Logout( {isAuthenticated, setIsAuthenticated, isAdmin, setIsAdmin} ) {
+function Logout({ isAuthenticated, setIsAuthenticated, isAdmin, setIsAdmin }: AuthProps) {
     const navigate = useNavigate()
 
     useEffect(() => {
@@ -242,7 +244,6 @@ function Logout( {isAuthenticated, setIsAuthenticated, isAdmin, setIsAdmin} ) {
 }
 
 function App() {
-    const [queryParam, setQueryParam] = useState('')
     const [isAuthenticated, setIsAuthenticated] = useState(
         () => sessionStorage.getItem('isAuthenticated') === 'true'
     )
@@ -291,12 +292,12 @@ function App() {
         console.log(data)
 
         if (!response.ok) {
-            throw new Error(data.message);
+            throw new Error(json.message);
         }
 
         setData(json)
         } catch (error) {
-                console.log(error.message);
+                console.log(error instanceof Error ? error.message : error);
         }
     }
     fetchOldestAccount()

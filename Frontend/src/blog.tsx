@@ -1,5 +1,4 @@
-import React from 'react'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type ChangeEvent, type FormEvent } from 'react'
 
 type BlogPost = {
     id?: number
@@ -32,13 +31,10 @@ const Blog = () => {
                 }
                 setBlogs(json)
             } catch (error) {
-                console.log(error.message)
+                console.log(error instanceof Error ? error.message : error)
             }
         }
     loadBlogs()
-
-    ? blogs.filter((b) => b.category === selectedCategory)
-    : blogs;
 
     const handleHashChange = () => {
       setSelectedCategory(decodeURIComponent(window.location.hash.substring(1)))
@@ -47,14 +43,14 @@ const Blog = () => {
         return () => window.removeEventListener('hashchange', handleHashChange)
         }, [])
 
-    const handleInput = (e) => {
+    const handleInput = (e: ChangeEvent<HTMLInputElement>) => {
         setFormData({
             ...formData,
             [e.target.name]: e.target.value,
         })
     }
 
-    const handleFilterInput = (e) => {
+    const handleFilterInput = (e: ChangeEvent<HTMLInputElement>) => {
         setFilterText(e.target.value)
 
         if (e.target.value.trim() === '') {
@@ -62,7 +58,7 @@ const Blog = () => {
         }
     }
 
-    const handleSubmit = async(e) => {
+    const handleSubmit = async(e: FormEvent<HTMLFormElement>) => {
         e.preventDefault()
         try {
             const response = await fetch('http://127.0.0.1:8000/blogs', {
@@ -76,17 +72,17 @@ const Blog = () => {
             }
             setBlogs((current) => [...current, data.data])
         } catch (error) {
-            console.log(error.message)
+            console.log(error instanceof Error ? error.message : error)
         }
     }
 
-    const handleFilterSubmit = async(e) => {
+    const handleFilterSubmit = async(e: FormEvent<HTMLFormElement>) => {
         e.preventDefault()
         setFilter(filterText)
         console.log("Applying filter " + filter)
     }
 
-    async function updateBlog(blogId, blogTitle, blogCategory, blogContents) {
+    async function updateBlog(blogId: number | undefined, blogTitle: string, blogCategory: string, blogContents: string) {
         try {
             const response = await fetch(`http://127.0.0.1:8000/blogs/${blogId}`, {
                 method: 'PUT',
@@ -103,7 +99,7 @@ const Blog = () => {
             const data = await response.json()
 
             if (!response.ok) {
-                throw new Error(json.message)
+                throw new Error(data.message)
            }
             setBlogs((prevBlogs) =>
             prevBlogs.map((blog) =>
@@ -113,11 +109,11 @@ const Blog = () => {
               )
             )
            } catch (error) {
-               console.log(error.message)
+               console.log(error instanceof Error ? error.message : error)
         }
     }
 
-    async function deleteBlog(blogId) {
+    async function deleteBlog(blogId: number | undefined) {
         try {
             const response = await fetch(`http://127.0.0.1:8000/blogs/${blogId}`, {
                 method: 'DELETE',
@@ -126,13 +122,14 @@ const Blog = () => {
                 }
             });
 
+            const json = await response.json()
             if (!response.ok) {
                 throw new Error(json.message)
            }
            setBlogs((blogs) =>
                 blogs.filter((blog) => blog.id !== blogId))
            } catch (error) {
-               console.log(error.message)
+               console.log(error instanceof Error ? error.message : error)
         }
 
     }

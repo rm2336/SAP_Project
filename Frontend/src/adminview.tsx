@@ -1,14 +1,14 @@
-import React from 'react'
 import { useState, useEffect } from 'react'
 
 type Account = {
     id: number
     username: string
     email: string
+    role: string
+    suspended?: boolean
 }
 const AdminView = () => {
     const [accounts, setAccounts] = useState<Account[]>([])
-    const [targetAccount, setTargetAccount] = useState('')
     useEffect(() => {
         async function loadAccounts() {
             try {
@@ -19,13 +19,13 @@ const AdminView = () => {
                 }
                 setAccounts(json)
             } catch (error) {
-                console.log(error.message)
+                console.log(error instanceof Error ? error.message : error)
             }
         }
     loadAccounts()
     }, [])
 
-    async function updateAccountStatus(accountId) {
+    async function updateAccountStatus(accountId: number) {
         try {
             const response = await fetch(`http://127.0.0.1:8000/accounts/${accountId}`, {
                 method: 'PUT',
@@ -43,7 +43,7 @@ const AdminView = () => {
                     account.id === accountId ? { ...account, suspended: json.suspended } : account)
                     )
            } catch (error) {
-               console.log(error.message)
+               console.log(error instanceof Error ? error.message : error)
         }
     }
 
