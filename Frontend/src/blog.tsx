@@ -122,8 +122,8 @@ const Blog = () => {
                 }
             });
 
-            const json = await response.json()
             if (!response.ok) {
+                const json = await response.json()
                 throw new Error(json.message)
            }
            setBlogs((blogs) =>
@@ -142,11 +142,11 @@ const Blog = () => {
     return (
         <div>
             <h1>Blog Editor</h1>
-            <h1>Showing blogs in category: <strong>${selectedCategory}</strong></h1>
+            <h1>Showing blogs in category: <strong>{selectedCategory}</strong></h1>
             <ul>
                 {filteredBlogsChained.map((blog) => (
                 <li key={blog.id}>
-                  <span>${blog.id} - ${blog.title} (${blog.category}) : ${blog.contents}</span>
+                  <span>{blog.id} - {blog.title} ({blog.category}) : {blog.contents}</span>
                   <button onClick={() => deleteBlog(blog.id)}>Delete</button>{' '}
                   <button onClick={() => updateBlog(blog.id, formData.title, formData.category, formData.contents)}>Edit</button>
                  </li>

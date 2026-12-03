@@ -227,7 +227,7 @@ async def get_account(account_id: int, request: Request, session: Session = Depe
     session.commit()
     session.refresh(account)
     log_event("account_suspension", "success", request, account_id=account_id, status=200)
-    return {"id": account.id, "username": account.username}
+    return {"id": account.id, "username": account.username, "suspended": account.suspended}
 
 @app.put("/blogs/{blog_id}")
 async def update_blog(blog_id: int, request: Request, data: BlogUpdate):

@@ -61,7 +61,7 @@ const BlogViewer = () => {
                 {searchResults.map((blog) => (
                     <li
                         key={blog.id}
-                    >${blog.title} (${blog.category}) : ${blog.contents}</li>
+                    >{blog.title} ({blog.category}) : {blog.contents}</li>
                 ))}
             </ul>
             <form onSubmit={handleFilterSubmit}>
