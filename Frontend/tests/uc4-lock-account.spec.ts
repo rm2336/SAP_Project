@@ -32,6 +32,7 @@ test.describe('UC4 Lock Account', () => {
 
     await expect(row).toContainText('Suspended')
     await page.getByRole('link', { name: 'Logout' }).click()
+    await expect(page.getByRole('link', { name: 'Login' })).toBeVisible()
     await page.goto('/login')
     await page.getByPlaceholder('Username').fill(offender)
     await page.getByPlaceholder('Password').fill(password)
@@ -43,13 +44,17 @@ test.describe('UC4 Lock Account', () => {
     await login(page, admin, password)
     await page.getByRole('link', { name: 'Admin Settings' }).click()
     const row = page.getByRole('row', { name: offender })
-    if (await row.getByRole('button', { name: 'Suspend' }).isVisible()) {
-      await row.getByRole('button', { name: 'Suspend' }).click()
+    await expect(row).toBeVisible()
+    const suspend = row.getByRole('button', { name: 'Suspend' })
+    if (await suspend.isVisible()) {
+      await suspend.click()
+      await expect(row).toContainText('Suspended')
     }
     await row.getByRole('button', { name: 'Activate' }).click()
     await expect(row).toContainText('Active')
 
     await page.getByRole('link', { name: 'Logout' }).click()
+    await expect(page.getByRole('link', { name: 'Login' })).toBeVisible()
     await login(page, offender, password)
     await expect(page.getByRole('link', { name: 'Blog' })).toBeVisible()
   })
